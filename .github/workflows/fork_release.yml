@@ -107,6 +107,7 @@ jobs:
           mv app/build/outputs/apk/release/app-arm64-v8a-release.apk "$apk"
           # A link rather than upstream's notes, whose @mentions would ping their contributors on every release
           gh release create "$TAG" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
             --target "$(git rev-parse HEAD)" \
             --title "Mihon K $TAG" \
             --notes "Mihon K build of upstream [$UPSTREAM](https://github.com/mihonapp/mihon/releases/tag/$UPSTREAM)."
