@@ -1,8 +1,6 @@
 name: Fork check
 on:
   pull_request:
-    branches:
-      - local-delete
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
