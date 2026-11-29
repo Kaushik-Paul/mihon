@@ -74,7 +74,10 @@ chapters and manga folders, and rebuilds itself on every upstream release.
 - `main` mirrors upstream `main`; never commit to it. `local-delete`, the default branch, holds the fork's commits on
   top of the upstream release tag it's built on.
 - Changes go as one small PR per concern into `local-delete`, rebase-merged so commits and authors stay as they are.
-  Pass `-R Kaushik-Paul/mihon` to `gh`: in a fork it defaults to upstream.
+  A task touching several concerns opens several PRs, not one combined PR. Pass `-R Kaushik-Paul/mihon` to `gh`: in a
+  fork it defaults to upstream.
+- A task ends with its changes released. Once `fork_check.yml` passes, rebase-merge the PRs without waiting to be
+  asked, then follow the `fork_release.yml` run they start until it publishes the APK, and fix it if it fails.
 - `./gradlew check` can't run locally (JDK 8 only). `fork_check.yml` runs it on every pull request, which stands in
   for running it before committing.
 - Don't reference upstream issues or PRs in commit messages: every automatic rebase recreates the commits, so each one
