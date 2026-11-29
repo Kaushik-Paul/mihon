@@ -39,3 +39,38 @@ fun RemoveMangaDialog(
         },
     )
 }
+
+@Composable
+fun LocalMangaActionsDialog(
+    manga: Manga,
+    onDismissRequest: () -> Unit,
+    onAddToLibrary: () -> Unit,
+    onDeleteFolder: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                    onDeleteFolder()
+                },
+            ) {
+                Text(text = stringResource(MR.strings.action_delete_local_manga_folder))
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismissRequest()
+                    onAddToLibrary()
+                },
+            ) {
+                Text(text = stringResource(MR.strings.add_to_library))
+            }
+        },
+        title = {
+            Text(text = manga.title)
+        },
+    )
+}
