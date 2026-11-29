@@ -65,8 +65,8 @@ chapters and manga folders, and rebuilds itself on every upstream release.
   fork it defaults to upstream.
 - A task ends with its changes released. Once `fork_check.yml` passes, rebase-merge the PRs without waiting to be
   asked, then follow the `fork_release.yml` run they start until it publishes the APK, and fix it if it fails.
-- `./gradlew check` can't run locally (JDK 8 only). `fork_check.yml` runs it on every pull request, which stands in
-  for running it before committing.
+- `./gradlew check` can't run locally: there's no Android SDK (JDK 21 is in `/usr/lib/jvm`, but the default is JDK 8).
+  `fork_check.yml` runs it on every pull request, which stands in for running it before committing.
 - Don't reference upstream issues or PRs in commit messages: every automatic rebase recreates the commits, so each one
   would show up in that issue's timeline again.
 
