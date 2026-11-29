@@ -22,6 +22,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
@@ -31,6 +32,7 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +60,7 @@ import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.source.interactor.GetRemoteManga
 import tachiyomi.domain.source.service.SourceManager
+import tachiyomi.source.local.LocalSource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
@@ -79,6 +82,7 @@ class BrowseSourceViewModel(
     private val getManga: GetManga,
     private val updateManga: UpdateManga,
     private val addTracks: AddTracks,
+    private val localSource: LocalSource,
     getIncognitoState: GetIncognitoState,
 ) : ViewModel() {
 
@@ -251,6 +255,22 @@ class BrowseSourceViewModel(
         }
     }
 
+    /**
+     * Removes a local manga from the library, deleting its folder too if [deleteFolder] is set, which also takes it
+     * out of the library as nothing is left to read.
+     */
+    fun removeLocalManga(manga: Manga, deleteFromLibrary: Boolean, deleteFolder: Boolean): Job {
+        return appScope.launch {
+            if (manga.favorite && (deleteFromLibrary || deleteFolder)) {
+                manga.removeCovers(coverCache)
+                updateManga.await(MangaUpdate(manga.id) { favoriteAt = null })
+            }
+            if (deleteFolder) {
+                localSource.deleteManga(manga.toSManga())
+            }
+        }
+    }
+
     fun addFavorite(manga: Manga) {
         viewModelScope.launch {
             val categories = getCategories()
@@ -349,6 +369,8 @@ class BrowseSourceViewModel(
     sealed interface Dialog {
         data object Filter : Dialog
         data class RemoveManga(val manga: Manga) : Dialog
+        data class RemoveLocalManga(val manga: Manga) : Dialog
+        data class LocalMangaActions(val manga: Manga, val duplicates: List<MangaWithChapterCount>) : Dialog
         data class AddDuplicateManga(val manga: Manga, val duplicates: List<MangaWithChapterCount>) : Dialog
         data class ChangeMangaCategory(
             val manga: Manga,

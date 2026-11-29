@@ -34,8 +34,10 @@ import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.presentation.browse.BrowseSourceContent
 import eu.kanade.presentation.browse.MissingSourceScreen
 import eu.kanade.presentation.browse.components.BrowseSourceToolbar
+import eu.kanade.presentation.browse.components.LocalMangaActionsDialog
 import eu.kanade.presentation.browse.components.RemoveMangaDialog
 import eu.kanade.presentation.category.components.ChangeCategoryDialog
+import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.AssistContentScreen
 import eu.kanade.presentation.util.Screen
@@ -108,6 +110,7 @@ data class BrowseSourceScreen(
         val haptic = LocalHapticFeedback.current
         val uriHandler = LocalUriHandler.current
         val snackbarHostState = remember { SnackbarHostState() }
+        val mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems()
 
         val onHelpClick = { uriHandler.openUri(LocalSource.HELP_URL) }
         val onWebViewClick = f@{
@@ -215,7 +218,7 @@ data class BrowseSourceScreen(
         ) { paddingValues ->
             BrowseSourceContent(
                 source = source,
-                mangaList = viewModel.mangaPagerFlowFlow.collectAsLazyPagingItems(),
+                mangaList = mangaList,
                 columns = viewModel.getColumnsPreference(LocalConfiguration.current.orientation),
                 displayMode = viewModel.displayMode,
                 snackbarHostState = snackbarHostState,
@@ -228,6 +231,12 @@ data class BrowseSourceScreen(
                     scope.launch(Dispatchers.IO) {
                         val duplicates = viewModel.getDuplicateLibraryManga(manga)
                         when {
+                            source is LocalSource && manga.favorite -> viewModel.setDialog(
+                                BrowseSourceViewModel.Dialog.RemoveLocalManga(manga),
+                            )
+                            source is LocalSource -> viewModel.setDialog(
+                                BrowseSourceViewModel.Dialog.LocalMangaActions(manga, duplicates),
+                            )
                             manga.favorite -> viewModel.setDialog(BrowseSourceViewModel.Dialog.RemoveManga(manga))
                             duplicates.isNotEmpty() -> viewModel.setDialog(
                                 BrowseSourceViewModel.Dialog.AddDuplicateManga(manga, duplicates),
@@ -277,6 +286,40 @@ data class BrowseSourceScreen(
                         viewModel.changeMangaFavorite(dialog.manga)
                     },
                     mangaToRemove = dialog.manga,
+                )
+            }
+            is BrowseSourceViewModel.Dialog.RemoveLocalManga -> {
+                DeleteLibraryMangaDialog(
+                    containsLocalManga = true,
+                    onDismissRequest = onDismissRequest,
+                    onConfirm = { deleteFromLibrary, _, deleteFolder ->
+                        scope.launch {
+                            viewModel.removeLocalManga(dialog.manga, deleteFromLibrary, deleteFolder).join()
+                            if (deleteFolder) mangaList.refresh()
+                        }
+                    },
+                )
+            }
+            is BrowseSourceViewModel.Dialog.LocalMangaActions -> {
+                LocalMangaActionsDialog(
+                    manga = dialog.manga,
+                    onDismissRequest = onDismissRequest,
+                    onAddToLibrary = {
+                        if (dialog.duplicates.isNotEmpty()) {
+                            viewModel.setDialog(
+                                BrowseSourceViewModel.Dialog.AddDuplicateManga(dialog.manga, dialog.duplicates),
+                            )
+                        } else {
+                            viewModel.addFavorite(dialog.manga)
+                        }
+                    },
+                    onDeleteFolder = {
+                        scope.launch {
+                            viewModel.removeLocalManga(dialog.manga, deleteFromLibrary = false, deleteFolder = true)
+                                .join()
+                            mangaList.refresh()
+                        }
+                    },
                 )
             }
             is BrowseSourceViewModel.Dialog.ChangeMangaCategory -> {
