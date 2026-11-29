@@ -65,3 +65,49 @@ cache, not the provider". Requests, approvals, rejections without a reason, and 
   address. Never use the user's identity as author for tiers 2 and 3.
 - Decide the tier yourself and apply it; don't announce it or ask the user to confirm it. If unsure, use the lower
   one. Re-check it when amending. Never amend pushed commits.
+
+## This fork
+
+`Kaushik-Paul/mihon` is a personal fork, released as "Mihon K" (`app.mihon.kaushik`). It adds deleting local source
+chapters and manga folders, and rebuilds itself on every upstream release.
+
+- `main` mirrors upstream `main`; never commit to it. `local-delete`, the default branch, holds the fork's commits on
+  top of the upstream release tag it's built on.
+- Changes go as one small PR per concern into `local-delete`, rebase-merged so commits and authors stay as they are.
+  Pass `-R Kaushik-Paul/mihon` to `gh`: in a fork it defaults to upstream.
+- `./gradlew check` can't run locally (JDK 8 only). `fork_check.yml` runs it on every pull request, which stands in
+  for running it before committing.
+- Don't reference upstream issues or PRs in commit messages: every automatic rebase recreates the commits, so each one
+  would show up in that issue's timeline again.
+
+### Releases
+
+`fork_release.yml` runs daily, on pushes to `local-delete` and on demand. It mirrors `main`, rebases `local-delete`
+from its upstream tag onto upstream's latest published release, and, if `HEAD` isn't released yet, publishes
+`<upstream tag>-k<n>` with the arm64-v8a APK.
+
+- `n` restarts at 1 for each upstream version; the in-app updater compares the tag's numbers in order.
+- The build passes `-PversionNameSuffix=-k<n>` so the installed version matches the tag, and
+  `-Pinclude-telemetry=false` because the Firebase config only knows `app.mihon`.
+- Secrets: `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` and `ALIAS` are the release key, whose only backup the
+  owner keeps outside the repo. `SYNC_TOKEN` is a fine-grained PAT with contents and workflows write access, because
+  `GITHUB_TOKEN` can't push upstream's workflow changes. A run failing to push usually means it expired.
+- Upstream's `build.yml`, `release.yml` and `update_website.yml` are disabled in the fork's Actions settings; leave
+  the files unchanged so they don't conflict.
+
+### Fixing a failed sync
+
+A rebase conflict fails the release run and keeps the last release. Expect one whenever upstream reworks code the fork
+touches, such as v0.22.0, whose library and manga screens changed after v0.21.3.
+
+1. `git fetch origin` and `git fetch --tags upstream`, then find the tags:
+   `latest=$(gh api repos/mihonapp/mihon/releases/latest --jq .tag_name)` and
+   `base=$(git tag --merged origin/local-delete --list 'v*' --sort=-v:refname | grep -v -- -k | head -n 1)`.
+2. `git switch -c sync-$latest origin/local-delete && git rebase --onto $latest $base`. Resolve each conflict so
+   every commit still compiles and keeps its author. Commits whose change upstream already made become empty and drop
+   out.
+3. Push `$latest` as a temporary base with `git push origin "$latest^{commit}:refs/heads/base-$latest"`, push the
+   branch and open a PR from `sync-$latest` into `base-$latest`. Its diff is just the fork's commits, and
+   `fork_check.yml` checks them.
+4. Once it passes and the owner agrees, run `git push --force-with-lease origin sync-$latest:local-delete`, close the
+   PR and delete both branches. That push starts the release.
