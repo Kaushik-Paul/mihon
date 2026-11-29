@@ -30,19 +30,6 @@ stop and tell the user.
 - Imperative title in the style of the history, e.g. `Restore the window size on launch`. Body only for context
   the title can't carry.
 
-## Pull requests
-
-When asked to open a PR, end its description with a collapsed summary of the prompt: what the user asked for and
-the decisions they made along the way.
-
-```markdown
-<details>
-<summary>Prompt summary</summary>
-
-...
-</details>
-```
-
 ## AI disclosure
 
 Attribute every commit by where its ideas came from, not who typed or reviewed it. A change has four elements:
