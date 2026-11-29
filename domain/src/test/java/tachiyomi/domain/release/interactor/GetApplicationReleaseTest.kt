@@ -96,4 +96,45 @@ class GetApplicationReleaseTest {
 
         result shouldBe GetApplicationRelease.Result.NoNewUpdate
     }
+
+    @Test
+    fun `When a later fork build of the same version exists expect new update`() = runTest {
+        hasUpdate(installed = "0.21.3-k9", latest = "v0.21.3-k10") shouldBe true
+    }
+
+    @Test
+    fun `When upstream bumps the version expect new update`() = runTest {
+        hasUpdate(installed = "0.21.3-k2", latest = "v0.21.4-k1") shouldBe true
+    }
+
+    @Test
+    fun `When the installed fork build is the latest expect no new update`() = runTest {
+        hasUpdate(installed = "0.21.3-k1", latest = "v0.21.3-k1") shouldBe false
+    }
+
+    @Test
+    fun `When the latest release is older expect no new update`() = runTest {
+        hasUpdate(installed = "0.22.0-k1", latest = "v0.21.5-k1") shouldBe false
+    }
+
+    private suspend fun hasUpdate(installed: String, latest: String): Boolean {
+        coEvery { releaseService.latest(any()) } returns Release(
+            latest,
+            "info",
+            "http://example.com/release_link",
+            "http://example.com/release_link.apk",
+        )
+
+        val result = getApplicationRelease.await(
+            GetApplicationRelease.Arguments(
+                isFoss = false,
+                isNightly = false,
+                commitCount = 0,
+                versionName = installed,
+                repository = "test",
+            ),
+        )
+
+        return result is GetApplicationRelease.Result.NewUpdate
+    }
 }
