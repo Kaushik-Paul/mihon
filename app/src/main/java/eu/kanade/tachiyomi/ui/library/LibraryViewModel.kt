@@ -17,6 +17,7 @@ import eu.kanade.core.util.fastFilterNot
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.presentation.library.components.LibraryToolbarTitle
 import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -73,6 +74,7 @@ import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
+import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.isLocal
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
@@ -96,6 +98,7 @@ class LibraryViewModel(
     private val coverCache: CoverCache,
     private val sourceManager: SourceManager,
     private val downloadManager: DownloadManager,
+    private val localSource: LocalSource,
     private val downloadCache: DownloadCache,
     private val trackerManager: TrackerManager,
 ) : ViewModel() {
@@ -560,11 +563,20 @@ class LibraryViewModel(
      * @param mangas the list of manga to delete.
      * @param deleteFromLibrary whether to delete manga from library.
      * @param deleteChapters whether to delete downloaded chapters.
+     * @param deleteLocalFolders whether to delete the folders of local manga, which also removes them from library.
      */
-    fun removeMangas(mangas: List<Manga>, deleteFromLibrary: Boolean, deleteChapters: Boolean) {
+    fun removeMangas(
+        mangas: List<Manga>,
+        deleteFromLibrary: Boolean,
+        deleteChapters: Boolean,
+        deleteLocalFolders: Boolean,
+    ) {
         appScope.launch {
-            if (deleteFromLibrary) {
-                val toDelete = mangas.map {
+            val localMangas = if (deleteLocalFolders) mangas.filter { it.isLocal() } else emptyList()
+            // A local entry whose folder is gone has nothing left to read
+            val mangasToRemove = if (deleteFromLibrary) mangas else localMangas
+            if (mangasToRemove.isNotEmpty()) {
+                val toDelete = mangasToRemove.map {
                     it.removeCovers(coverCache)
                     MangaUpdate(it.id) {
                         favoriteAt = null
@@ -581,6 +593,8 @@ class LibraryViewModel(
                     }
                 }
             }
+
+            localMangas.forEach { localSource.deleteManga(it.toSManga()) }
         }
     }
 

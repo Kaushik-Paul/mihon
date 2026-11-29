@@ -346,6 +346,17 @@ class LocalSource(
     // Unused stuff
     override suspend fun getPageList(chapter: SChapter): List<Page> = throw UnsupportedOperationException("Unused")
 
+    suspend fun deleteChapters(chapters: List<SChapter>) = withContext(Dispatchers.IO) {
+        chapters.forEach { chapter ->
+            val (mangaDirName, chapterName) = chapter.url.split('/', limit = 2)
+            fileSystem.getMangaDirectory(mangaDirName)?.findFile(chapterName)?.delete()
+        }
+    }
+
+    suspend fun deleteManga(manga: SManga) = withContext(Dispatchers.IO) {
+        fileSystem.getMangaDirectory(manga.url)?.delete()
+    }
+
     fun getFormat(chapter: SChapter): Format {
         try {
             val (mangaDirName, chapterName) = chapter.url.split('/', limit = 2)

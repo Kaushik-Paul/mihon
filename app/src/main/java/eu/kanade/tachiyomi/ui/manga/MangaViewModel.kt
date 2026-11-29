@@ -24,6 +24,7 @@ import eu.kanade.core.util.addOrRemove
 import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.GetAvailableScanlators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
+import eu.kanade.domain.chapter.model.toSChapter
 import eu.kanade.domain.manga.interactor.GetExcludedScanlators
 import eu.kanade.domain.manga.interactor.SetExcludedScanlators
 import eu.kanade.domain.manga.interactor.UpdateManga
@@ -103,6 +104,7 @@ import tachiyomi.domain.manga.model.applyFilter
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.i18n.MR
+import tachiyomi.source.local.LocalSource
 import tachiyomi.source.local.isLocal
 import kotlin.math.floor
 import kotlin.time.Duration.Companion.seconds
@@ -629,6 +631,11 @@ class MangaViewModel(
                 bookmarkChapters(listOf(chapter), !chapter.bookmark)
             }
             LibraryPreferences.ChapterSwipeAction.Download -> {
+                // Local files can't be downloaded again, so deleting them always asks first
+                if (successState?.manga?.isLocal() == true) {
+                    showDeleteChapterDialog(listOf(chapter))
+                    return
+                }
                 val downloadAction: ChapterDownloadAction = when (chapterItem.downloadState) {
                     Download.State.ERROR,
                     Download.State.NOT_DOWNLOADED,
@@ -861,7 +868,13 @@ class MangaViewModel(
         // Outlives the screen, which the delete dialog usually closes along with
         appScope.launch {
             try {
-                downloadManager.deleteChapters(chapters, state.manga, state.source)
+                val source = state.source
+                if (source is LocalSource) {
+                    source.deleteChapters(chapters.map { it.toSChapter() })
+                    fetchAllFromSource(state.manga, manualFetch = false, fetchDetails = false, fetchChapters = true)
+                } else {
+                    downloadManager.deleteChapters(chapters, state.manga, source)
+                }
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR, e)
             }
