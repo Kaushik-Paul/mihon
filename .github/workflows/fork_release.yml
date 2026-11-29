@@ -90,7 +90,7 @@ jobs:
       - name: Test and build
         if: steps.sync.outputs.release == 'true'
         run: >
-          ./gradlew spotlessCheck verifySqlDelightMigration testReleaseUnitTest assembleRelease
+          ./gradlew spotlessCheck verifySqlDelightMigration testDebugUnitTest assembleRelease
           -Pdist=github -Pinclude-telemetry=false -PversionNameSuffix=${{ steps.sync.outputs.suffix }}
         env:
           MIHON_GITHUB_RELEASE: true
