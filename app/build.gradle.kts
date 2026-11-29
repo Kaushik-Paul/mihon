@@ -39,6 +39,8 @@ android {
 
         versionCode = 39
         versionName = "0.21.3"
+        // Set by the fork's release workflow to tell its builds of one upstream version apart, e.g. "-k2"
+        versionNameSuffix = providers.gradleProperty("versionNameSuffix").orNull
 
         buildConfigField("boolean", "TELEMETRY_INCLUDED", "${Config.includeTelemetry}")
         buildConfigField("boolean", "UPDATER_ENABLED", "${Config.enableUpdater}")
