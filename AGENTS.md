@@ -83,8 +83,8 @@ chapters and manga folders, and rebuilds itself on every upstream release.
 ### Releases
 
 `fork_release.yml` runs daily, on pushes to `local-delete` and on demand. It mirrors `main`, rebases `local-delete`
-from its upstream tag onto upstream's latest published release, and, if `HEAD` isn't released yet, publishes
-`<upstream tag>-k<n>` with the arm64-v8a APK.
+from its upstream tag onto upstream's latest published release. When anything outside `.github/` and Markdown files
+changed since the last fork release, it publishes `<upstream tag>-k<n>` with the arm64-v8a APK.
 
 - `n` restarts at 1 for each upstream version; the in-app updater compares the tag's numbers in order.
 - The build passes `-PversionNameSuffix=-k<n>` so the installed version matches the tag, and
