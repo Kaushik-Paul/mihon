@@ -19,13 +19,15 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun DeleteLibraryMangaDialog(
     containsLocalManga: Boolean,
     onDismissRequest: () -> Unit,
-    onConfirm: (Boolean, Boolean) -> Unit,
+    onConfirm: (deleteFromLibrary: Boolean, deleteChapters: Boolean, deleteLocalFolders: Boolean) -> Unit,
 ) {
     var list by remember {
         mutableStateOf(
             buildList<CheckboxState.State<StringResource>> {
                 add(CheckboxState.State.None(MR.strings.manga_from_library))
-                if (!containsLocalManga) {
+                if (containsLocalManga) {
+                    add(CheckboxState.State.None(MR.strings.local_manga_folder))
+                } else {
                     add(CheckboxState.State.None(MR.strings.downloaded_chapters))
                 }
             },
@@ -42,10 +44,12 @@ fun DeleteLibraryMangaDialog(
             TextButton(
                 enabled = list.any { it.isChecked },
                 onClick = {
+                    fun isChecked(option: StringResource) = list.any { it.value == option && it.isChecked }
                     onDismissRequest()
                     onConfirm(
-                        list[0].isChecked,
-                        list.getOrElse(1) { CheckboxState.State.None(0) }.isChecked,
+                        isChecked(MR.strings.manga_from_library),
+                        isChecked(MR.strings.downloaded_chapters),
+                        isChecked(MR.strings.local_manga_folder),
                     )
                 },
             ) {

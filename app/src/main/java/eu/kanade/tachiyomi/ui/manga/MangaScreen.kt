@@ -62,6 +62,7 @@ import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.source.local.LocalSource
 
 class MangaScreen(
     private val mangaId: Long,
@@ -197,6 +198,7 @@ class MangaScreen(
             }
             is MangaViewModel.Dialog.DeleteChapters -> {
                 DeleteChaptersDialog(
+                    isLocal = successState.source is LocalSource,
                     onDismissRequest = onDismissRequest,
                     onConfirm = {
                         viewModel.toggleAllSelection(false)
