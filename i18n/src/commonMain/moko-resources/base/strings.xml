@@ -713,6 +713,7 @@
     <string name="manga_from_library">From library</string>
     <string name="downloaded_chapters">Downloaded chapters</string>
     <string name="local_manga_folder">Manga folder</string>
+    <string name="action_delete_local_manga_folder">Delete folder</string>
     <string name="intervals_header">Intervals</string>
     <!-- For badges/buttons on library covers. -->
     <string name="overlay_header">Overlay</string>
