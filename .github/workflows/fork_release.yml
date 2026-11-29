@@ -54,8 +54,9 @@ jobs:
             base=$latest
           fi
 
-          if git tag --points-at HEAD | grep -q -- '-k'; then
-            echo "HEAD is already released"
+          last=$(git tag --list 'v*-k*' --sort=-v:refname | head -n 1)
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- . ':!.github' ':!*.md'; then
+            echo "The app hasn't changed since $last"
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
