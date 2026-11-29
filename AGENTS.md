@@ -89,11 +89,24 @@ changed since the last fork release, it publishes `<upstream tag>-k<n>` with the
 - `n` restarts at 1 for each upstream version; the in-app updater compares the tag's numbers in order.
 - The build passes `-PversionNameSuffix=-k<n>` so the installed version matches the tag, and
   `-Pinclude-telemetry=false` because the Firebase config only knows `app.mihon`.
-- Secrets: `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` and `ALIAS` are the release key, whose only backup the
-  owner keeps outside the repo. `SYNC_TOKEN` is a fine-grained PAT with contents and workflows write access, because
+- Secrets: `SIGNING_KEY`, `KEY_STORE_PASSWORD`, `KEY_PASSWORD` and `ALIAS` are the release key (see Signing key).
+  `SYNC_TOKEN` is a fine-grained PAT with contents and workflows write access, because
   `GITHUB_TOKEN` can't push upstream's workflow changes. A run failing to push usually means it expired.
 - Upstream's `build.yml`, `release.yml` and `update_website.yml` are disabled in the fork's Actions settings; leave
   the files unchanged so they don't conflict.
+
+### Signing key
+
+Android only installs an update signed with the same key, so losing it means reinstalling Mihon K. GitHub secrets
+can't be read back; the owner's copy is the Bitwarden secure note "Mihon K signing key". It holds the PKCS12 keystore
+as one base64 line, its password (also the key password), the alias `mihon-k` and the certificate's SHA-256
+fingerprint, `4B:1F:A4:13:AC:71:CE:8D:AA:16:77:B2:CD:49:45:DC:F5:45:4F:2F:9D:74:49:59:2E:C6:D6:A0:0F:86:CF:C6`.
+
+To restore it, save the base64 line as `key.txt`, run `base64 -d key.txt > mihon-k-release.p12`, compare the
+fingerprint from `keytool -list -storetype PKCS12 -keystore mihon-k-release.p12`, then set the secrets again:
+`base64 -w0 mihon-k-release.p12 | gh secret set SIGNING_KEY -R Kaushik-Paul/mihon`, the note's password as
+`KEY_STORE_PASSWORD` and `KEY_PASSWORD`, and `mihon-k` as `ALIAS`. Pass the password on stdin, never on the command
+line, and never commit the keystore.
 
 ### Fixing a failed sync
 
