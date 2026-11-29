@@ -34,6 +34,7 @@ import kotlin.time.Instant
 
 @Composable
 fun DeleteChaptersDialog(
+    isLocal: Boolean,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -58,7 +59,8 @@ fun DeleteChaptersDialog(
             Text(text = stringResource(MR.strings.are_you_sure))
         },
         text = {
-            Text(text = stringResource(MR.strings.confirm_delete_chapters))
+            val message = if (isLocal) MR.strings.confirm_delete_local_chapters else MR.strings.confirm_delete_chapters
+            Text(text = stringResource(message))
         },
     )
 }
