@@ -19,6 +19,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkQuery
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import dev.icerock.moko.resources.StringResource
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -70,6 +71,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.model.SourceNotInstalledException
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
+import tachiyomi.source.local.isLocal
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -191,39 +193,11 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
 
         mangaToUpdate = listToUpdate
             .filter {
-                when {
-                    it.manga.updateStrategy == UpdateStrategy.ONLY_FETCH_ONCE && it.totalChapters > 0L -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_always_update),
-                        )
-                        false
-                    }
-
-                    MANGA_NON_COMPLETED in restrictions && it.manga.status.toInt() == SManga.COMPLETED -> {
-                        skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_completed))
-                        false
-                    }
-
-                    MANGA_HAS_UNREAD in restrictions && it.unreadCount != 0L -> {
-                        skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_not_caught_up))
-                        false
-                    }
-
-                    MANGA_NON_READ in restrictions && it.totalChapters > 0L && !it.hasStarted -> {
-                        skippedUpdates.add(it.manga to context.stringResource(MR.strings.skipped_reason_not_started))
-                        false
-                    }
-
-                    MANGA_OUTSIDE_RELEASE_PERIOD in restrictions &&
-                        it.manga.nextUpdate.let { next -> next != null && next > fetchWindowUpperBound } -> {
-                        skippedUpdates.add(
-                            it.manga to context.stringResource(MR.strings.skipped_reason_not_in_release_period),
-                        )
-                        false
-                    }
-
-                    else -> true
+                val reason = it.updateSkipReason(restrictions, fetchWindowUpperBound)
+                if (reason != null) {
+                    skippedUpdates.add(it.manga to context.stringResource(reason))
                 }
+                reason == null
             }
             .sortedBy { it.manga.title }
 
@@ -527,4 +501,35 @@ class LibraryUpdateWorker(private val context: Context, workerParams: WorkerPara
                 }
         }
     }
+}
+
+internal fun LibraryManga.updateSkipReason(
+    restrictions: Set<String>,
+    fetchWindowUpperBound: Instant,
+): StringResource? = when {
+    // Local entries read only from disk, so smart-update restrictions shouldn't hide replaced or added files.
+    manga.isLocal() -> null
+
+    manga.updateStrategy == UpdateStrategy.ONLY_FETCH_ONCE && totalChapters > 0L -> {
+        MR.strings.skipped_reason_not_always_update
+    }
+
+    MANGA_NON_COMPLETED in restrictions && manga.status.toInt() == SManga.COMPLETED -> {
+        MR.strings.skipped_reason_completed
+    }
+
+    MANGA_HAS_UNREAD in restrictions && unreadCount != 0L -> {
+        MR.strings.skipped_reason_not_caught_up
+    }
+
+    MANGA_NON_READ in restrictions && totalChapters > 0L && !hasStarted -> {
+        MR.strings.skipped_reason_not_started
+    }
+
+    MANGA_OUTSIDE_RELEASE_PERIOD in restrictions &&
+        manga.nextUpdate.let { next -> next != null && next > fetchWindowUpperBound } -> {
+        MR.strings.skipped_reason_not_in_release_period
+    }
+
+    else -> null
 }
