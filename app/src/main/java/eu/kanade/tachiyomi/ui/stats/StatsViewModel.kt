@@ -107,9 +107,11 @@ class StatsViewModel(
             included && !excluded
         }
             .fastCountNot {
-                (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
-                    (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
-                    (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
+                !it.manga.isLocal() && (
+                    (MANGA_NON_COMPLETED in updateRestrictions && it.manga.status.toInt() == SManga.COMPLETED) ||
+                        (MANGA_HAS_UNREAD in updateRestrictions && it.unreadCount != 0L) ||
+                        (MANGA_NON_READ in updateRestrictions && it.totalChapters > 0 && !it.hasStarted)
+                    )
             }
     }
 
